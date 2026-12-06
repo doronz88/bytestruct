@@ -303,6 +303,29 @@ assert arrays.build().hex(" ") == "00 01 00 02 03 00 00 00 04 00 00 00"
 assert ArrayField.parse(bytes.fromhex("00 01 00 02 03 00 00 00 04 00 00 00")) == arrays
 ```
 
+The elements can be fixed-size records, and an `Array` is a codec as well:
+
+```python
+@dataclass
+class Cell(BinaryStruct):
+    row: u8
+    column: u8
+
+
+@dataclass
+class Grid(BinaryStruct):
+    cells: Annotated[list[Cell], Array(Cell, 2)]
+    origin: Annotated[Cell, Cell]  # a fixed-size record is a fixed-size field too
+
+
+grid = Grid([Cell(1, 2), Cell(3, 4)], Cell(0, 0))
+assert grid.build() == bytes([1, 2, 3, 4, 0, 0])
+assert Grid.parse(bytes([1, 2, 3, 4, 0, 0])) == grid
+assert Grid.SIZE == 6
+assert Array(Cell, 2).parse(bytes([1, 2, 3, 4])) == [Cell(1, 2), Cell(3, 4)]
+assert Array(u16, 2).build([1, 2]) == b"\x01\x00\x02\x00"
+```
+
 ### Int-enum fields
 
 `Annotated[SomeIntEnum, <integer alias>]`:

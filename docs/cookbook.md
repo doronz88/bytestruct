@@ -244,7 +244,7 @@ message, and `GREEDY_BYTES` takes exactly the body.
 ## A nested record with an array of sub-records
 
 A directory listing: a header, then a count-prefixed array of entries, each with a fixed part and a
-name. Records nest as codec fields; `PrefixedArray` repeats them.
+name. A fixed-size record nests as a fixed-size field; `PrefixedArray` repeats the variable-length ones.
 
 ```python
 class EntryKind(IntEnum):
@@ -283,8 +283,8 @@ listing = Listing(
 )
 data = listing.build()
 assert Listing.SIZE == 20  # magic + volume; the entries are a codec field
-assert DirEntry.SIZE == 9  # kind + size; times and name are codec fields
-assert len(data) == 20 + 4 + (9 + 16 + 1 + 4) + (9 + 16 + 1 + 9)
+assert DirEntry.SIZE == 25  # kind + size + times; the name is a codec field
+assert len(data) == 20 + 4 + (25 + 1 + 4) + (25 + 1 + 9)
 assert Listing.parse(data) == listing
 assert Listing.parse(data).entries[1].times.modified == 4
 
@@ -294,8 +294,8 @@ except TruncatedDataError as e:
     assert str(e) == "Listing.entries -> [1] -> DirEntry.name at offset 80: expected 9 bytes, found 6"
 ```
 
-`times` is a nested record: as a codec field it comes after `size`, the last fixed-size field, even
-though it has a fixed size itself.
+`times` is a nested record of a fixed size, so it is one of `DirEntry`'s fixed-size fields and could sit
+anywhere before `name`.
 
 ## Big-endian network packets
 

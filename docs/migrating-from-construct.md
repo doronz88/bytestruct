@@ -35,7 +35,8 @@ The main differences in shape:
 | `PascalString(Int16ub, "utf8")` | `Prefixed(U16_BE, GREEDY_STRING)` |
 | `Prefixed(Int32ul, X)` | `Prefixed(U32_LE, X)` |
 | `PrefixedArray(Int32ul, X)` | `PrefixedArray(U32_LE, X)` |
-| `Array(4, Int16ul)` | `Annotated[list[int], Array(u16, 4)]` (number elements only) |
+| `Array(4, Int16ul)` | `Annotated[list[int], Array(u16, 4)]` |
+| `Array(4, some_struct)` | `Annotated[list[Inner], Array(Inner, 4)]` (fixed-size records) |
 | `Switch(this.kind, {...})` right after `"kind" / Int8ul` | `Switch(U8, {...})`, parsing to `(kind, value)` |
 | `Aligned(4, X)` | `Aligned(4, X)` |
 | `GreedyBytes` | `GREEDY_BYTES` |
@@ -205,4 +206,4 @@ custom codec; some are out of scope by design.
 | `Struct.compile()` | not needed: records are compiled when the class is defined |
 | `parse_stream`, `parse_file` | [`codec.parse_stream(stream.read)`](streams.md), `codec.parse_stream_async(reader.readexactly)` for `asyncio` streams |
 | `Container` / `ListContainer` | dataclass instances and lists |
-| Nested anonymous `Struct`s | separate record classes, nested with `Annotated[Inner, Inner]` (a codec field, so after the fixed-size fields) |
+| Nested anonymous `Struct`s | separate record classes, nested with `Annotated[Inner, Inner]` (anywhere if `Inner` has a fixed size, otherwise after the fixed-size fields) |
