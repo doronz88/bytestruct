@@ -55,6 +55,10 @@ Public names need a docstring, since it is what the API reference shows, and a `
 one of the `docs/api/` pages (a test checks that every public name has one). A new guide page goes in the `nav`
 (and the `llmstxt` sections) of `mkdocs.yml`.
 
+The site is versioned with [mike](https://github.com/jimporter/mike): a push to master publishes the `master`
+version, and a release publishes its `X.Y` series and moves `latest`, the default version, to it
+(`.github/workflows/docs.yml`). Nothing is published from a pull request, which only runs the strict build.
+
 ## Changes
 
 - Keep a behavior change and its tests in the same commit, and update the docs in the same pull request.
