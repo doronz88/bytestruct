@@ -1,0 +1,74 @@
+{% extends "main.html" %}
+
+{#- Landing page: a hero above the page content (index.md opts in with `template: home.html`).
+    The record and the bytes shown here are the first example of index.md, which the test suite runs. -#}
+{% block tabs %}
+  {{ super() }}
+  <section class="bs-hero">
+    <div class="bs-hero__inner md-grid">
+      <div>
+        <div class="bs-hero__brand">
+          <img src="{{ 'assets/logo.svg' | url }}" alt="" width="72" height="72">
+          <h1 class="bs-hero__title">byte<span>struct</span></h1>
+        </div>
+        <p class="bs-hero__tagline">Binary formats as typed dataclasses.</p>
+        <p class="bs-hero__lede">
+          Declare a wire format once and get <code>parse()</code> and <code>build()</code>, fields your type
+          checker understands, and errors that name the field and the offset. Standard library only,
+          Python 3.9+.
+        </p>
+        <div class="bs-install" data-copy="python3 -m pip install -U bytestruct">
+          <span class="bs-install__prompt" aria-hidden="true">$</span>
+          <code>python3 -m pip install -U bytestruct</code>
+          <button type="button" class="bs-install__copy" aria-label="Copy install command">Copy</button>
+        </div>
+        <div class="bs-hero__actions md-typeset">
+          <a class="md-button md-button--primary" href="{{ 'getting-started/' | url }}">Get started</a>
+          <a class="md-button" href="{{ 'reference/' | url }}">Type reference</a>
+          <a class="md-button" href="{{ 'migrating-from-construct/' | url }}">Coming from construct</a>
+        </div>
+      </div>
+
+      <figure class="bs-wire" aria-label="A record declaration and the 26 bytes it builds, one color per field">
+        <div class="bs-wire__label">The record</div>
+<pre><code><span class="k">@dataclass</span>
+<span class="k">class</span> Header(BinaryStruct, byte_order="&lt;"):
+    <span class="f1">magic</span>: Annotated[u32, Const(0x1F3D5B79)] = field(
+        default=0x1F3D5B79, init=False
+    )
+    <span class="f2">size</span>: u32
+    <span class="f3">name</span>: Annotated[str, PaddedString(16)]
+    <span class="f4">kind</span>: Annotated[Kind, u16]</code></pre>
+        <div class="bs-wire__label bs-wire__label--code">Header(size=1024, name="notes.txt", kind=Kind.FILE).build()</div>
+<pre><code><span class="o">00</span>  <span class="f1">79 5b 3d 1f</span> <span class="f2">00 04 00 00</span>
+<span class="o">08</span>  <span class="f3">6e 6f 74 65 73 2e 74 78</span>
+<span class="o">10</span>  <span class="f3">74 00 00 00 00 00 00 00</span>
+<span class="o">18</span>  <span class="f4">01 00</span></code></pre>
+      </figure>
+    </div>
+  </section>
+{% endblock %}
+
+{#- The hero carries the title, so render the page body without Material's generated h1. -#}
+{% block content %}
+  {{ page.content }}
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script>
+    document$.subscribe(function () {
+      document.querySelectorAll(".bs-install").forEach(function (el) {
+        var button = el.querySelector("button");
+        if (button.dataset.bound) return;
+        button.dataset.bound = "1";
+        button.addEventListener("click", function () {
+          navigator.clipboard.writeText(el.dataset.copy).then(function () {
+            button.textContent = "Copied";
+            setTimeout(function () { button.textContent = "Copy"; }, 1600);
+          });
+        });
+      });
+    });
+  </script>
+{% endblock %}
