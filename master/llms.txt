@@ -1,0 +1,39 @@
+# bytestruct
+
+> Typed, dependency-free binary records and composable codecs for Python
+
+Typed, dependency-free binary records and composable codecs for Python 3.9+, a construct replacement built on the standard library's struct module.
+
+## Getting started
+
+- [Home](https://doronz88.github.io/bytestruct/latest/index.md)
+- [Getting started](https://doronz88.github.io/bytestruct/latest/getting-started/index.md)
+
+## Guides
+
+- [Records](https://doronz88.github.io/bytestruct/latest/records/index.md)
+- [Codecs](https://doronz88.github.io/bytestruct/latest/codecs/index.md)
+- [ByteReader](https://doronz88.github.io/bytestruct/latest/byte-reader/index.md)
+- [Streams](https://doronz88.github.io/bytestruct/latest/streams/index.md)
+- [Errors](https://doronz88.github.io/bytestruct/latest/errors/index.md)
+- [Extending bytestruct](https://doronz88.github.io/bytestruct/latest/extending/index.md)
+- [Cookbook](https://doronz88.github.io/bytestruct/latest/cookbook/index.md)
+- [How it works](https://doronz88.github.io/bytestruct/latest/how-it-works/index.md)
+- [Migrating from construct](https://doronz88.github.io/bytestruct/latest/migrating-from-construct/index.md)
+
+## Reference
+
+- [Type reference](https://doronz88.github.io/bytestruct/latest/reference/index.md)
+
+## API reference
+
+- [Overview](https://doronz88.github.io/bytestruct/latest/api/index.md)
+- [Records](https://doronz88.github.io/bytestruct/latest/api/records/index.md)
+- [Codecs](https://doronz88.github.io/bytestruct/latest/api/codecs/index.md)
+- [ByteReader](https://doronz88.github.io/bytestruct/latest/api/byte-reader/index.md)
+- [Exceptions](https://doronz88.github.io/bytestruct/latest/api/exceptions/index.md)
+
+## Project
+
+- [Contributing](https://doronz88.github.io/bytestruct/latest/project/contributing/index.md)
+
