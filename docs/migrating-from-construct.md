@@ -205,4 +205,4 @@ custom codec; some are out of scope by design.
 | `Struct.compile()` | not needed: records are compiled when the class is defined |
 | `parse_stream`, `parse_file` | [`codec.parse_stream(stream.read)`](streams.md), `codec.parse_stream_async(reader.readexactly)` for `asyncio` streams |
 | `Container` / `ListContainer` | dataclass instances and lists |
-| Nested anonymous `Struct`s | separate record classes, nested with `Annotated[Inner, Inner]` (a codec field, so after the fixed-size fields) |
+| Nested anonymous `Struct`s | separate record classes, nested with `Annotated[Inner, Inner]` (anywhere if `Inner` has a fixed size, otherwise after the fixed-size fields) |

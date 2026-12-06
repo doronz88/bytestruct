@@ -800,3 +800,91 @@ def test_parse_stream_async_waits_for_data() -> None:
         assert await reader.readexactly(4) == b"next"
 
     asyncio.run(scenario())
+
+
+@dataclass
+class Point(BinaryStruct, byte_order=">"):
+    magic: Annotated[u8, Const(0x50)] = field(default=0x50, init=False)
+    x: u16
+    y: u16
+
+
+@dataclass
+class Segment(BinaryStruct):
+    kind: u8
+    start: Annotated[Point, Point]
+    end: Annotated[Point, Point]
+    length: u32
+
+
+SEGMENT = Segment(7, Point(1, 2), Point(3, 4), 0x100)
+SEGMENT_BYTES = b"\x07" + b"\x50\x00\x01\x00\x02" + b"\x50\x00\x03\x00\x04" + b"\x00\x01\x00\x00"
+
+
+def test_nested_fixed_size_record_is_a_fixed_size_field() -> None:
+    assert Segment.SIZE == 1 + 5 + 5 + 4  # the nested records count, and a fixed-size field follows them
+    assert SEGMENT.build() == SEGMENT_BYTES
+    assert Segment.parse(SEGMENT_BYTES) == SEGMENT
+    assert Segment.parse(SEGMENT_BYTES + b"trailing") == SEGMENT
+    assert Segment.parse(memoryview(SEGMENT_BYTES)) == SEGMENT
+    # the nested record keeps its own byte order
+    assert Segment.parse(SEGMENT_BYTES).end.y == 4
+    reader = ByteReader(b"\0" * 2 + SEGMENT_BYTES, offset=2)
+    assert Segment.read(reader) == SEGMENT
+    assert reader.remaining == 0
+    assert PrefixedArray(U8, Segment).parse(b"\x02" + SEGMENT_BYTES * 2) == [SEGMENT, SEGMENT]
+    assert Segment.parse_stream(io.BytesIO(SEGMENT_BYTES + b"next").read) == SEGMENT
+
+
+def test_nested_record_errors_are_located_in_the_outer_buffer() -> None:
+    corrupted = bytearray(SEGMENT_BYTES)
+    corrupted[6] = 0x51  # the second point's magic
+    with pytest.raises(UnexpectedConstantError) as wrong_magic:
+        Segment.parse(bytes(corrupted))
+    assert str(wrong_magic.value) == "Segment.end -> Point.magic at offset 6: expected 0x50, got 0x51"
+    assert wrong_magic.value.offset == 6
+
+    with pytest.raises(UnexpectedConstantError) as in_reader:
+        Segment.read(ByteReader(b"\0" * 10 + bytes(corrupted), offset=10))
+    assert in_reader.value.offset == 16
+
+    with pytest.raises(TruncatedDataError) as truncated:
+        Segment.parse(SEGMENT_BYTES[:8])
+    assert str(truncated.value) == "Segment.end at offset 6: expected 5 bytes, found 2"
+
+    with pytest.raises(BinaryBuildError) as unbuildable:
+        Segment(7, Point(1, 2), Point(3, 0x10000), 0).build()
+    assert unbuildable.value.path == ["Segment.end"]
+    assert unbuildable.value.record == "Point"
+
+
+def test_nested_record_with_codec_fields_stays_a_codec_field() -> None:
+    @dataclass
+    class Named(BinaryStruct):
+        size: u8
+        name: Annotated[str, CSTRING]
+
+    @dataclass
+    class Holder(BinaryStruct):
+        tag: u8
+        named: Annotated[Named, Named]
+
+    assert Holder.SIZE == 1
+    assert Holder.parse(b"\x01\x02ab\x00") == Holder(1, Named(2, "ab"))
+
+    with pytest.raises(TypeError, match="fixed-size fields must precede the codec fields"):
+
+        @dataclass
+        class Interleaved(BinaryStruct):
+            named: Annotated[Named, Named]
+            tag: u8
+
+
+def test_bare_record_annotation_is_still_a_non_wire_field() -> None:
+    @dataclass
+    class Cached(BinaryStruct):
+        size: u8
+        point: Point = field(default_factory=lambda: Point(0, 0))
+
+    assert Cached.SIZE == 1
+    assert Cached.parse(b"\x05") == Cached(5)

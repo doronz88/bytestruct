@@ -374,7 +374,8 @@ assert Frame.SIZE == 4
 
 !!! note
     Only `Annotated[...]` fields carry a wire type. A field annotated with a bare record class
-    (`inner: Inner`) is a non-wire field; to nest a record, use `Annotated[Inner, Inner]` (see below).
+    (`inner: Inner`) is a non-wire field; to nest a record, use `Annotated[Inner, Inner]`
+    (see [Nested records](#nested-records)).
 
 ## Variable-length fields
 
@@ -398,11 +399,14 @@ assert Entry.parse(data) == entry
 assert Entry.SIZE == 3  # only the fixed-size fields
 ```
 
-Records are codecs too, so `Annotated[Inner, Inner]` nests one record in another:
+## Nested records
+
+`Annotated[Inner, Inner]` nests one record in another. A record without codec fields has a fixed size, so it
+is a fixed-size field: it can sit anywhere among the others and counts in `SIZE`. It keeps its own byte order:
 
 ```python
 @dataclass
-class Inner(BinaryStruct):
+class Inner(BinaryStruct, byte_order=">"):
     a: u8
     b: u16
 
@@ -411,11 +415,39 @@ class Inner(BinaryStruct):
 class Outer(BinaryStruct):
     count: u8
     inner: Annotated[Inner, Inner]
+    checksum: u16
 
 
-assert Outer(1, Inner(2, 3)).build() == b"\x01\x02\x03\x00"
-assert Outer.parse(b"\x01\x02\x03\x00") == Outer(1, Inner(2, 3))
+outer = Outer(1, Inner(2, 3), 8)
+data = outer.build()
+assert data == b"\x01" + b"\x02\x00\x03" + b"\x08\x00"
+assert Outer.parse(data) == outer
+assert Outer.SIZE == 1 + 3 + 2
 ```
+
+An error inside a nested record names both records, and its offset is in the outer buffer:
+
+```python
+@dataclass
+class Tagged(BinaryStruct):
+    tag: Annotated[u8, Const(7)] = field(default=7, init=False)
+    value: u8
+
+
+@dataclass
+class Envelope(BinaryStruct):
+    version: u8
+    body: Annotated[Tagged, Tagged]
+
+
+try:
+    Envelope.parse(b"\x01\x09\x05")
+except UnexpectedConstantError as e:
+    assert str(e) == "Envelope.body -> Tagged.tag at offset 1: expected 0x7, got 0x9"
+```
+
+A nested record that has codec fields of its own has no fixed size: it is a codec field, and so comes after
+the fixed-size fields.
 
 A fixed-size field after a codec field is rejected when the class is defined:
 

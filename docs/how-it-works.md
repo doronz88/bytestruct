@@ -15,7 +15,9 @@ decorates the class). It:
    `Annotated` metadata. For each field it finds the last `Format` (the fixed-size wire type), any `Const`
    and, if there is no `Format`, a codec (anything with `read` and `build`). Python flattens nested
    `Annotated`, so `Annotated[u32, Const(1)]` is `Annotated[int, Format("I"), Const(1)]`. An int-enum base
-   type (`Annotated[Kind, u16]`) wraps the format in one that converts to the enum.
+   type (`Annotated[Kind, u16]`) wraps the format in one that converts to the enum. A codec that is a
+   record without codec fields (`Annotated[Inner, Inner]`) becomes a format too: its `SIZE` bytes, decoded
+   by `Inner.parse`.
 2. **Lays out the fixed-size fields**: each gets a one-field `struct.Struct` (its byte order is the
    format's pinned one, or the record's) and an offset, the running sum of the sizes before it. A
    `dataclasses.field(init=False)` is noted as not being an `__init__` parameter. A fixed-size field after

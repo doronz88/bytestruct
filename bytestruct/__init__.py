@@ -722,6 +722,27 @@ class Array(Format):
             raise BinaryBuildError(f"cannot encode: {e}") from e
 
 
+class _RecordFormat(Format):
+    """A fixed-size record nested in another record as a fixed-size field (``Annotated[Inner, Inner]``)."""
+
+    def __init__(self, record: "type[BinaryStruct]") -> None:
+        super().__init__(f"{record.SIZE}s")
+        self.record = record
+
+    def decode(self, value: Any) -> Any:
+        """Parse the nested record from its wire bytes."""
+        return self.record.parse(value)
+
+    def encode(self, value: Any) -> bytes:
+        """Build the nested record."""
+        return self.record.build(value)
+
+
+def _nested(error: BinaryDataError, offset: int) -> None:
+    """Shift the offset of an error raised inside a nested value, which is relative to it, by the value's own."""
+    error.offset = offset + (error.offset or 0)
+
+
 class Const:
     """Field annotation metadata: the field must always hold ``value``.
 
@@ -871,7 +892,9 @@ def _wire_format(hint: Any) -> tuple[Optional[Format], Any, Optional[Codec[Any]]
         fmt = _EnumFormat(fmt, base)
     const = next((m.value for m in metadata if isinstance(m, Const)), _NO_CONST)
     codec = None if fmt is not None else next((m for m in metadata if _is_codec(m)), None)
-    return fmt, const, codec
+    if isinstance(codec, type) and issubclass(codec, BinaryStruct) and not codec._codec_fields:
+        return _RecordFormat(codec), const, None  # a record of a fixed size is a fixed-size field
+    return fmt, const, cast("Optional[Codec[Any]]", codec)
 
 
 def _layout(cls: type, byte_order: str) -> tuple[list[_Field], list[_CodecField]]:
@@ -939,6 +962,24 @@ def _tuple_itemgetter(indices: list[int]) -> Callable[[Sequence[Any]], tuple[Any
         single = operator.itemgetter(indices[0])
         return lambda values: (single(values),)
     return operator.itemgetter(*indices)
+
+
+def _decode_error(error: BinaryParseError, record: str, field: _Field, offset: int) -> BinaryParseError:
+    """Locate an error a field's ``decode`` raised, given the field's absolute ``offset``."""
+    if isinstance(field.fmt, _RecordFormat):
+        # it is located inside the nested value already: say where that value is
+        error.within(f"{record}.{field.name}")
+        _nested(error, offset)
+        return error
+    return cast(BinaryParseError, error.located(record=record, field=field.name, offset=offset))
+
+
+def _encode_error(error: BinaryDataError, record: str, field: _Field) -> BinaryDataError:
+    """Locate an error a field's ``encode`` raised."""
+    if error.record is not None:  # raised inside a nested record
+        error.within(f"{record}.{field.name}")
+        return error
+    return error.located(record=record, field=field.name)
 
 
 def _show(value: Any) -> str:
@@ -1049,7 +1090,7 @@ class BinaryStruct:
             try:
                 values[field.index] = field.fmt.decode(values[field.index])
             except BinaryParseError as e:
-                raise e.located(record=cls.__name__, field=field.name, offset=base + start + field.offset) from e
+                raise _decode_error(e, cls.__name__, field, base + start + field.offset) from e
         if cls._init_indices is not None:
             return [values[i] for i in cls._init_indices]
         return values
@@ -1114,7 +1155,7 @@ class BinaryStruct:
                 try:
                     values[field.index] = field.fmt.encode(values[field.index])
                 except BinaryDataError as e:
-                    raise e.located(record=cls.__name__, field=field.name) from e
+                    raise _encode_error(e, cls.__name__, field) from e
         try:
             if len(cls._runs) == 1:
                 return cls._runs[0].struct.pack(*values)
@@ -1203,7 +1244,7 @@ def _specialize(cls: type[BinaryStruct]) -> None:
                 try:
                     values[index] = decode(values[index])
                 except BinaryParseError as e:
-                    raise e.located(record=cls.__name__, field=field.name, offset=record_offset + field.offset) from e
+                    raise _decode_error(e, cls.__name__, field, record_offset + field.offset) from e
             return values if select is None else select(values)
 
         def parse_general(data: BytesLike) -> Any:
