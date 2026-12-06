@@ -52,6 +52,11 @@ theme:
 watch:
   - overrides
 
+# A link to a heading that does not exist fails the strict build.
+validation:
+  links:
+    anchors: warn
+
 extra_css:
   - stylesheets/brand.css
 

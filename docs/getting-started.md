@@ -1,5 +1,15 @@
 # Getting started
 
+## Install
+
+```shell
+python3 -m pip install -U bytestruct
+```
+
+or, in a [uv](https://docs.astral.sh/uv/) project, `uv add bytestruct`. bytestruct needs Python 3.9 or
+later and has no dependencies beyond the standard library (on Python < 3.11 it installs
+`typing_extensions`).
+
 ## A first record
 
 A record is a dataclass that derives from `BinaryStruct`. Each field's annotation names its wire type,
@@ -83,3 +93,5 @@ assert issubclass(BinaryDataError, ValueError)
 - [Extending bytestruct](extending.md) shows how to write your own field types and codecs.
 - The [Cookbook](cookbook.md) has complete formats, end to end.
 - The [Type reference](reference.md) has a round-trip example for every public type.
+- [Streams](streams.md) covers parsing from files, sockets and `asyncio` streams.
+- The [API reference](api/index.md) has the signatures and docstrings.
