@@ -52,14 +52,18 @@ plugins:
         python:
           paths: [.]
           options:
+            # Sphinx roles in the docstrings (:class:`Codec`) become links to the entries.
+            extensions:
+              - .github/docs_roles.py
             docstring_style: sphinx
             show_root_heading: true
             show_source: true
             show_signature_annotations: true
             separate_signature: true
+            line_length: 80
             members_order: source
             filters: ["!^_"]
-            heading_level: 2
+            heading_level: 3
   # Emit /llms.txt and /llms-full.txt for LLM agents (llmstxt.org convention)
   - llmstxt:
       markdown_description: >-
@@ -82,7 +86,12 @@ plugins:
           - migrating-from-construct.md
         Reference:
           - reference.md
-          - api.md
+        API reference:
+          - api/index.md
+          - api/records.md
+          - api/codecs.md
+          - api/byte-reader.md
+          - api/exceptions.md
 
 markdown_extensions:
   - admonition
@@ -116,6 +125,10 @@ nav:
       - Cookbook: cookbook.md
       - How it works: how-it-works.md
       - Migrating from construct: migrating-from-construct.md
-  - Reference:
-      - Type reference: reference.md
-      - API reference: api.md
+  - Type reference: reference.md
+  - API reference:
+      - Overview: api/index.md
+      - Records: api/records.md
+      - Codecs: api/codecs.md
+      - ByteReader: api/byte-reader.md
+      - Exceptions: api/exceptions.md

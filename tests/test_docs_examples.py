@@ -51,7 +51,7 @@ class _ExpectRaise(ast.NodeTransformer):
 
 
 def test_every_page_has_examples() -> None:
-    assert all(_examples(page) for page in PAGES if page.name not in {"api.md", "how-it-works.md"})
+    assert all(_examples(page) for page in PAGES if page.name != "how-it-works.md")
 
 
 @pytest.mark.parametrize("page", PAGES, ids=[page.name for page in PAGES])
@@ -77,3 +77,10 @@ def test_reference_uses_every_public_name() -> None:
     code = "\n".join(code for _, code in _examples(ROOT / "docs" / "reference.md"))
     used = {node.id for node in ast.walk(ast.parse(code)) if isinstance(node, ast.Name)}
     assert sorted(set(bytestruct.__all__) - used) == []
+
+
+def test_api_reference_documents_every_public_name() -> None:
+    """The API pages (docs/api/) render exactly the public names, each once."""
+    pages = "\n".join(page.read_text(encoding="utf-8") for page in sorted((ROOT / "docs" / "api").glob("*.md")))
+    documented = re.findall(r"^::: bytestruct\.(\w+)$", pages, re.MULTILINE)
+    assert sorted(documented) == sorted(bytestruct.__all__)

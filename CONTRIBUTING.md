@@ -8,7 +8,7 @@
 - `tests/test_bytestruct.py` tests the library. `tests/test_docs_examples.py` runs the examples from the
   documentation, so a docs change that breaks an example fails CI.
 - `docs/` is the [documentation site](https://doronz88.github.io/bytestruct/), built with MkDocs Material.
-  The API reference (`docs/api.md`) is generated from the docstrings.
+  The API reference (`docs/api/`) is generated from the docstrings.
 
 Start with [How it works](https://doronz88.github.io/bytestruct/how-it-works/) (`docs/how-it-works.md`). It
 walks through what `BinaryStruct.__init_subclass__` compiles when a record class is defined, and how parse
@@ -51,7 +51,8 @@ mkdocs serve                  # live preview at http://127.0.0.1:8000
 mkdocs build --strict         # what CI runs; warnings fail it
 ```
 
-Public names need a docstring, since it is what the API reference shows. A new guide page goes in the `nav`
+Public names need a docstring, since it is what the API reference shows, and a `::: bytestruct.<Name>` line on
+one of the `docs/api/` pages (a test checks that every public name has one). A new guide page goes in the `nav`
 (and the `llmstxt` sections) of `mkdocs.yml`.
 
 ## Changes
