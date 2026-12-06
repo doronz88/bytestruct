@@ -58,8 +58,8 @@ its default (on a `Const` field, the constant). Fields without a wire type may f
 ignored by parse/build. Records cannot be subclassed.
 
 Available field types include `u8`..`u64`, `i16`..`i64`, byte-order pinned `u32le`/`u32be`, `Bytes(n)`,
-`PaddedString(n)`, `uuid_t`, `ipv4`/`ipv6`, `Array(element, n)`, int-enum fields and `Const` magics; custom
-ones subclass `Format`.
+`PaddedString(n)`, `uuid_t`, `ipv4`/`ipv6`, `Array(element, n)`, nested records, int-enum fields and `Const`
+magics; custom ones subclass `Format`.
 
 ## Codecs
 

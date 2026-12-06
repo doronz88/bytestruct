@@ -199,7 +199,9 @@ assert Peer.parse(data) == peer
 ## Fixed-length arrays: `Array(element, count)`
 
 `Annotated[list[int], Array(element, count)]` is `count` numbers of one of the number aliases above, parsed
-into a list. Elements use the record's byte order unless their alias pins one:
+into a list. Elements use the record's byte order unless their alias pins one. The elements can also be
+[fixed-size records](#nested-records) (`Annotated[list[Point], Array(Point, 4)]`), which keep their own byte
+order:
 
 ```python
 @dataclass
@@ -402,7 +404,8 @@ assert Entry.SIZE == 3  # only the fixed-size fields
 ## Nested records
 
 `Annotated[Inner, Inner]` nests one record in another. A record without codec fields has a fixed size, so it
-is a fixed-size field: it can sit anywhere among the others and counts in `SIZE`. It keeps its own byte order:
+is a fixed-size field: it can sit anywhere among the others and counts in `SIZE`. It keeps its own byte order.
+`Array(Inner, count)` is `count` of them in a row:
 
 ```python
 @dataclass
@@ -415,14 +418,15 @@ class Inner(BinaryStruct, byte_order=">"):
 class Outer(BinaryStruct):
     count: u8
     inner: Annotated[Inner, Inner]
+    pair: Annotated[list[Inner], Array(Inner, 2)]
     checksum: u16
 
 
-outer = Outer(1, Inner(2, 3), 8)
+outer = Outer(1, Inner(2, 3), [Inner(4, 5), Inner(6, 7)], 8)
 data = outer.build()
-assert data == b"\x01" + b"\x02\x00\x03" + b"\x08\x00"
+assert data == b"\x01" + b"\x02\x00\x03" + b"\x04\x00\x05\x06\x00\x07" + b"\x08\x00"
 assert Outer.parse(data) == outer
-assert Outer.SIZE == 1 + 3 + 2
+assert Outer.SIZE == 1 + 3 + 2 * 3 + 2
 ```
 
 An error inside a nested record names both records, and its offset is in the outer buffer:

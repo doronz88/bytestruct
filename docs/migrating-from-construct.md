@@ -35,7 +35,8 @@ The main differences in shape:
 | `PascalString(Int16ub, "utf8")` | `Prefixed(U16_BE, GREEDY_STRING)` |
 | `Prefixed(Int32ul, X)` | `Prefixed(U32_LE, X)` |
 | `PrefixedArray(Int32ul, X)` | `PrefixedArray(U32_LE, X)` |
-| `Array(4, Int16ul)` | `Annotated[list[int], Array(u16, 4)]` (number elements only) |
+| `Array(4, Int16ul)` | `Annotated[list[int], Array(u16, 4)]` |
+| `Array(4, some_struct)` | `Annotated[list[Inner], Array(Inner, 4)]` (fixed-size records) |
 | `Switch(this.kind, {...})` right after `"kind" / Int8ul` | `Switch(U8, {...})`, parsing to `(kind, value)` |
 | `Aligned(4, X)` | `Aligned(4, X)` |
 | `GreedyBytes` | `GREEDY_BYTES` |

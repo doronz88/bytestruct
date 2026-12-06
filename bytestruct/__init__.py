@@ -692,34 +692,83 @@ class IPAddress(Format):
         return value.packed
 
 
-class Array(Format):
-    """A fixed-length array of a plain number type, parsed into a list:
-    ``Annotated[list[int], Array(u64, 6)]``. Elements use the record's byte order unless their alias pins one."""
+class Array(Format, CodecBase[list[Any]]):
+    """A fixed-length array, parsed into a list: ``count`` numbers of one of the number aliases
+    (``Annotated[list[int], Array(u64, 6)]``) or ``count`` fixed-size records
+    (``Annotated[list[Point], Array(Point, 6)]``).
+
+    Numbers use the record's byte order unless their alias pins one; records keep their own. It is a codec too
+    (``Array(Point, 6).parse(data)``), where unpinned numbers are in ``byte_order``.
+    """
 
     def __init__(self, element: Any, count: int, byte_order: str = "<") -> None:
-        fmt: Format = get_args(element)[1]
         self.element = element
         self.count = count
-        self.pinned = fmt.byte_order is not None
-        self.struct = struct.Struct(f"{fmt.byte_order or byte_order}{count}{fmt.code}")
-        super().__init__(f"{self.struct.size}s")
+        self.record: Optional[type[BinaryStruct]] = None
+        if isinstance(element, type) and issubclass(element, BinaryStruct):
+            if element._codec_fields:
+                raise TypeError(f"Array: {element.__name__} has no fixed size")
+            self.record = element
+            self.pinned = True
+            self.size = element.SIZE * count
+        else:
+            fmt: Format = get_args(element)[1]
+            self.pinned = fmt.byte_order is not None
+            self.struct = struct.Struct(f"{fmt.byte_order or byte_order}{count}{fmt.code}")
+            self.size = self.struct.size
+        super().__init__(f"{self.size}s")
 
     def in_record(self, byte_order: str) -> "Array":
         """This array with unpinned elements in the enclosing record's ``byte_order``."""
         return self if self.pinned else Array(self.element, self.count, byte_order)
 
     def decode(self, value: Any) -> list[Any]:
-        """Unpack the wire bytes into a list of ``count`` numbers."""
-        return list(self.struct.unpack(value))
+        """Unpack the wire bytes into a list of ``count`` elements."""
+        record = self.record
+        if record is None:
+            return list(self.struct.unpack(value))
+        parse, size = record.parse, record.SIZE
+        elements: list[Any] = []
+        for index in range(self.count):
+            try:
+                elements.append(parse(value[index * size : (index + 1) * size]))
+            except BinaryDataError as e:
+                e.within(f"[{index}]")
+                _nested(e, index * size)
+                raise
+        return elements
 
     def encode(self, value: Any) -> bytes:
         """Convert the field value to the wire bytes, raising :class:`BinaryBuildError` when it does not fit."""
         if len(value) != self.count:
             raise BinaryBuildError(f"expected {self.count} elements, got {len(value)}")
+        if self.record is not None:
+            parts: list[bytes] = []
+            for index, element in enumerate(value):
+                try:
+                    parts.append(self.record.build(element))
+                except BinaryDataError as e:
+                    e.within(f"[{index}]")
+                    raise
+            return b"".join(parts)
         try:
             return self.struct.pack(*value)
         except (struct.error, OverflowError) as e:
             raise BinaryBuildError(f"cannot encode: {e}") from e
+
+    # As a codec, outside of fixed-size records.
+    def read(self, reader: ByteReader) -> list[Any]:
+        """Read the next ``count`` elements (as a codec, outside of fixed-size records)."""
+        start = reader.absolute
+        try:
+            return self.decode(reader.read(self.size))
+        except BinaryParseError as e:
+            _nested(e, start)
+            raise
+
+    def build(self, value: Sequence[Any]) -> bytes:
+        """Encode ``value``, which must hold exactly ``count`` elements (as a codec)."""
+        return self.encode(value)
 
 
 class _RecordFormat(Format):
@@ -966,7 +1015,7 @@ def _tuple_itemgetter(indices: list[int]) -> Callable[[Sequence[Any]], tuple[Any
 
 def _decode_error(error: BinaryParseError, record: str, field: _Field, offset: int) -> BinaryParseError:
     """Locate an error a field's ``decode`` raised, given the field's absolute ``offset``."""
-    if isinstance(field.fmt, _RecordFormat):
+    if isinstance(field.fmt, _RecordFormat) or (isinstance(field.fmt, Array) and field.fmt.record is not None):
         # it is located inside the nested value already: say where that value is
         error.within(f"{record}.{field.name}")
         _nested(error, offset)
@@ -976,7 +1025,7 @@ def _decode_error(error: BinaryParseError, record: str, field: _Field, offset: i
 
 def _encode_error(error: BinaryDataError, record: str, field: _Field) -> BinaryDataError:
     """Locate an error a field's ``encode`` raised."""
-    if error.record is not None:  # raised inside a nested record
+    if error.record is not None or error.path:  # raised inside a nested record or array
         error.within(f"{record}.{field.name}")
         return error
     return error.located(record=record, field=field.name)
@@ -1294,7 +1343,7 @@ def _min_size(codec: Any) -> int:
         if size is None:
             size = _record_min_sizes[codec] = codec.SIZE + sum(_min_size(f.codec) for f in codec._codec_fields)
         return size
-    if isinstance(codec, (Scalar, Bytes)):
+    if isinstance(codec, (Scalar, Bytes, Array)):
         return codec.size
     if isinstance(codec, Prefixed):
         return codec.length.size
