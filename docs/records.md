@@ -492,3 +492,11 @@ try:
 except TypeError as e:
     assert str(e) == "Extended: records cannot be subclassed or mixed with other bases"
 ```
+
+## See also
+
+- [Type reference](reference.md#field-types): every field type with the bytes it builds.
+- [Extending bytestruct](extending.md#custom-fixed-size-field-types): field types of your own.
+- API reference: [`BinaryStruct`][bytestruct.BinaryStruct], [`Const`][bytestruct.Const],
+  [`Format`][bytestruct.Format], [`Array`][bytestruct.Array] and the rest of the
+  [field types](api/records.md).

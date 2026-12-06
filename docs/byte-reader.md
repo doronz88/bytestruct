@@ -158,3 +158,9 @@ assert ITEM.parse(ITEM.build((1, ""))) == (1, "")
 assert ITEM.parse(ITEM.build((2, "ab"))) == (2, "ab")
 assert ITEM.build((2, "ab")) == b"\x04\x02ab\0"
 ```
+
+## See also
+
+- [Extending bytestruct](extending.md#hand-written-parsers-and-builders): complete hand-written parsers
+  and builders.
+- API reference: [`ByteReader`][bytestruct.ByteReader].

@@ -216,3 +216,10 @@ assert str(error) == "bad value"  # the original is unchanged
 ```
 
 Raise the copy with `raise error.located(...) from error`, to keep the original as its cause.
+
+## See also
+
+- [Extending bytestruct](extending.md#located-errors-from-your-own-code): located errors from your own
+  field types and codecs.
+- API reference: [`BinaryDataError`][bytestruct.BinaryDataError] and its
+  [subclasses](api/exceptions.md).

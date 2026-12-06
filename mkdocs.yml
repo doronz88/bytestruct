@@ -25,6 +25,9 @@ theme:
     - content.code.copy
     - content.action.edit
     - toc.follow
+  font:
+    text: Inter
+    code: JetBrains Mono
   palette:
     - media: "(prefers-color-scheme)"
       toggle:
@@ -32,34 +35,61 @@ theme:
         name: Switch to light mode
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: indigo
-      accent: indigo
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: indigo
-      accent: indigo
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to system preference
 
+# Reload `mkdocs serve` on theme-template edits too (docs/ and mkdocs.yml are watched already).
+watch:
+  - overrides
+
+# A link to a heading that does not exist fails the strict build.
+validation:
+  links:
+    anchors: warn
+
+extra:
+  version:
+    provider: mike
+    default: latest
+    alias: true
+
+extra_css:
+  - stylesheets/brand.css
+
 plugins:
   - search
+  # One site per release series, published by .github/workflows/docs.yml: X.Y for each release,
+  # `latest` for the newest release (the default), `master` for the master branch.
+  - mike:
+      alias_type: copy
+      canonical_version: latest
   - mkdocstrings:
       handlers:
         python:
           paths: [.]
           options:
+            # Sphinx roles in the docstrings (:class:`Codec`) become links to the entries.
+            extensions:
+              - .github/docs_roles.py
             docstring_style: sphinx
             show_root_heading: true
             show_source: true
             show_signature_annotations: true
             separate_signature: true
+            line_length: 80
             members_order: source
             filters: ["!^_"]
-            heading_level: 2
+            heading_level: 3
   # Emit /llms.txt and /llms-full.txt for LLM agents (llmstxt.org convention)
   - llmstxt:
       markdown_description: >-
@@ -82,7 +112,14 @@ plugins:
           - migrating-from-construct.md
         Reference:
           - reference.md
-          - api.md
+        API reference:
+          - api/index.md
+          - api/records.md
+          - api/codecs.md
+          - api/byte-reader.md
+          - api/exceptions.md
+        Project:
+          - project/contributing.md
 
 markdown_extensions:
   - admonition
@@ -97,7 +134,9 @@ markdown_extensions:
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.inlinehilite
-  - pymdownx.snippets
+  # project/contributing.md includes CONTRIBUTING.md; a missing file fails the build.
+  - pymdownx.snippets:
+      check_paths: true
   - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true
@@ -116,6 +155,14 @@ nav:
       - Cookbook: cookbook.md
       - How it works: how-it-works.md
       - Migrating from construct: migrating-from-construct.md
-  - Reference:
-      - Type reference: reference.md
-      - API reference: api.md
+  - Type reference: reference.md
+  - API reference:
+      - Overview: api/index.md
+      - Records: api/records.md
+      - Codecs: api/codecs.md
+      - ByteReader: api/byte-reader.md
+      - Exceptions: api/exceptions.md
+  - Project:
+      - Contributing: project/contributing.md
+      - Release notes: https://github.com/doronz88/bytestruct/releases
+      - PyPI: https://pypi.org/project/bytestruct/

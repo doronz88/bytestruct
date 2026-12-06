@@ -579,3 +579,9 @@ test_value_round_trip()
 
 Testing through `read` on a `ByteReader` with trailing bytes, as `test_varint_round_trip` does, catches a
 codec that reads too much or too little, which a `parse` round trip alone would miss.
+
+## See also
+
+- [Cookbook](cookbook.md): complete formats that combine records, codecs and hand-written code.
+- API reference: [`Format`][bytestruct.Format], [`Codec`][bytestruct.Codec],
+  [`CodecBase`][bytestruct.CodecBase] and [`ByteReader`][bytestruct.ByteReader].

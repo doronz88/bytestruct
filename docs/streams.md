@@ -145,3 +145,9 @@ on the bytes read so far.
 
 While a value is parsed from a stream, a `TruncatedDataError` past the bytes read so far carries `needed`, the
 number of bytes missing; it is `None` when more data cannot help.
+
+## See also
+
+- API reference: [`BinaryStruct.parse_stream`][bytestruct.BinaryStruct.parse_stream],
+  [`CodecBase.parse_stream`][bytestruct.CodecBase.parse_stream] and their `parse_stream_async`
+  counterparts, and [`TruncatedDataError`][bytestruct.TruncatedDataError] for `needed`.

@@ -4,6 +4,8 @@ Every public field type, scalar and codec, each with a round trip: the bytes it 
 value it parses back. Every snippet on this page runs in the test suite, which also checks that each name
 in `bytestruct.__all__` is used here.
 
+For signatures and docstrings, see the [API reference](api/index.md).
+
 ```python
 import ipaddress
 import uuid

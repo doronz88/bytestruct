@@ -212,6 +212,37 @@ assert NAMES.parse(b"\x02a\0bc\0") == ["a", "bc"]
 assert NAMES.parse(b"\x00") == []
 ```
 
+### `Array(element, count, byte_order="<")`
+
+Exactly `count` elements, with no count on the wire, parsed into a list. An element is one of the number
+field types ([`u16`, `i32be`, `f64`, ...](records.md#integer-fields)) or a fixed-size record. Numbers
+that do not pin a byte order are in `byte_order`:
+
+```python
+from bytestruct import Array, TruncatedDataError, u16, u16be
+
+assert Array(u16, 2).build([1, 2]) == b"\x01\x00\x02\x00"
+assert Array(u16, 2, ">").parse(b"\x00\x01\x00\x02") == [1, 2]
+assert Array(u16be, 2).parse(b"\x00\x01\x00\x02") == [1, 2]
+
+PAIRS = PrefixedArray(U8, Array(u16, 2))
+assert PAIRS.build([[1, 2], [3, 4]]) == b"\x02" + b"\x01\x00\x02\x00" + b"\x03\x00\x04\x00"
+assert PAIRS.parse(PAIRS.build([[1, 2], [3, 4]])) == [[1, 2], [3, 4]]
+
+try:
+    Array(u16, 2).build([1])
+except BinaryBuildError as e:
+    assert str(e) == "expected 2 elements, got 1"
+
+try:
+    Array(u16, 2).parse(b"\x00\x01\x00")
+except TruncatedDataError as e:
+    assert str(e) == "at offset 0: expected 4 bytes, found 3"
+```
+
+The same `Array` is a [record field type](records.md#fixed-length-arrays-arrayelement-count), where it
+counts in the record's `SIZE`.
+
 ### `Tuple(*codecs)`
 
 Consecutive values of different codecs, parsed into a tuple:
@@ -299,6 +330,12 @@ TAGGED = Switch(U8, {1: Point, 2: CSTRING})
 assert TAGGED.parse(TAGGED.build((1, Point(3, 4)))) == (1, Point(3, 4))
 ```
 
+A record without codec fields has a fixed size, so it is also an `Array` element:
+
+```python
+assert Array(Point, 2).parse(Point(1, 2).build() + Point(3, 4).build()) == [Point(1, 2), Point(3, 4)]
+```
+
 The reverse also holds: a record field annotated with a codec (`name: Annotated[str, CSTRING]`) makes
 the record variable-length. See [Records](records.md#variable-length-fields).
 
@@ -329,3 +366,10 @@ assert PrefixedArray(U8, NIBBLES).parse(b"\x02\x12\x34") == [(1, 2), (3, 4)]
 [Extending bytestruct](extending.md#custom-codecs) has full worked examples: a varint, a byte-length
 prefixed list of records, a TLV codec, codecs as record fields, located errors, a recursive format and how
 to test them.
+
+## See also
+
+- [Streams](streams.md): parsing a codec's value straight from a file or a socket.
+- [Type reference](reference.md#combinators): every codec with the bytes it builds.
+- API reference: [`Codec`][bytestruct.Codec], [`CodecBase`][bytestruct.CodecBase],
+  [`Scalar`][bytestruct.Scalar] and the [combinators](api/codecs.md#combinators).
