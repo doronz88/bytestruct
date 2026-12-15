@@ -246,9 +246,9 @@ class CodecBase(Generic[T]):
         """Encode ``value`` (raising :class:`BinaryBuildError` when it cannot be encoded)."""
         raise NotImplementedError
 
-    def parse(self, data: BytesLike) -> T:
+    def parse(self, data: BytesLike, offset: int = 0) -> T:
         """Parse the value from the start of ``data``; trailing bytes are ignored."""
-        return self.read(ByteReader(data))
+        return self.read(ByteReader(data, offset))
 
     def parse_stream(self, read: Callable[[int], BytesLike]) -> T:
         """Parse one value from a stream, consuming exactly its bytes.
@@ -280,9 +280,9 @@ class Scalar(struct.Struct):
         """Parse the value at the reader's offset and advance past it."""
         return reader.unpack_one(self)
 
-    def parse(self, data: BytesLike) -> Any:
+    def parse(self, data: BytesLike, offset: int = 0) -> Any:
         """Parse the value from the start of ``data``; trailing bytes are ignored."""
-        return self.read(ByteReader(data))
+        return self.read(ByteReader(data, offset))
 
     def parse_stream(self, read: Callable[[int], BytesLike]) -> Any:
         """Parse the value from a stream and leave the stream right after it, like :meth:`CodecBase.parse_stream`."""
@@ -1084,11 +1084,11 @@ class BinaryStruct:
         _specialize(cls)
 
     @classmethod
-    def parse(cls, data: BytesLike) -> Self:
+    def parse(cls, data: BytesLike, offset: int = 0) -> Self:
         """Parse the record from the start of ``data``; trailing bytes are ignored."""
         if cls._codec_fields:
-            return cls.read(ByteReader(data))
-        return cls._parse(data, 0, len(data), 0)
+            return cls.read(ByteReader(data, offset))
+        return cls._parse(data, offset, len(data), 0)
 
     @classmethod
     def parse_stream(cls, read: Callable[[int], BytesLike]) -> Self:
@@ -1253,11 +1253,11 @@ def _specialize(cls: type[BinaryStruct]) -> None:
     if not cls._decoders and len(cls._runs) == 1:
         unpack_from = cls._runs[0].struct.unpack_from
 
-        def parse(data: BytesLike) -> Any:
+        def parse(data: BytesLike, offset: int = 0) -> Any:
             try:
-                values = unpack_from(data)
+                values = unpack_from(data, offset)
             except struct.error:
-                raise_short(data, 0, len(data), 0)
+                raise_short(data, offset, len(data), 0)
             if const_getter is not None and const_getter(values) != const_values:
                 check_consts(values, 0)
             return cls(*values) if select is None else cls(*select(values))
