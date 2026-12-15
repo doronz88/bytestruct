@@ -114,6 +114,10 @@ def test_single_field_record() -> None:
     assert Single.parse(b"\x01\x02").build() == b"\x01\x02"
 
 
+def test_parse_with_offset() -> None:
+    assert Plain.parse(10*b"\xff" + b"\x01\x00\x02\x00\x00\x00", offset=10) == Plain(1, 2)
+
+
 def test_truncated_input_raises_truncated_data_error() -> None:
     for cut in range(len(RECORD_BYTES)):
         with pytest.raises(TruncatedDataError):
